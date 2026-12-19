@@ -1,31 +1,269 @@
-create table if not exists public.tracker_entries (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users(id) on delete cascade,
-  kind text not null,
-  entry_date date not null default current_date,
-  data jsonb not null default '{}'::jsonb,
-  created_at timestamptz not null default now()
-);
 
-alter table public.tracker_entries enable row level security;
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MyFit Tracker</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101510;color:#f4f6f4;font-family:Arial,sans-serif;padding:20px}
+main{max-width:650px;margin:auto}
+h1{font-size:30px;margin-bottom:5px}
+.sub{color:#9ca99d;margin-bottom:25px}
+.card{background:#1b241d;border:1px solid #303c32;border-radius:16px;padding:18px;margin:15px 0}
+input,select,button{width:100%;padding:13px;margin:7px 0;border-radius:9px;border:1px solid #455347;background:#111a13;color:white;font-size:15px}
+button{background:#8bd66c;color:#10200e;font-weight:bold;border:0;cursor:pointer}
+.secondary{background:#354337;color:white}
+.danger{background:#713b3b;color:white;width:auto;padding:8px 12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.tabs button{font-size:13px;padding:12px 5px}
+.entry{border-bottom:1px solid #354337;padding:12px 0}
+.small{font-size:13px;color:#aab5aa}
+.hidden{display:none}
+.stat{font-size:24px;font-weight:bold;color:#9be47b}
+</style>
+</head>
+<body>
+<main>
+<h1>💪 MyFit Tracker</h1>
+<div class="sub">Tu progreso. Tu esfuerzo. Tu mejor versión.</div>
 
-create policy "Users read own entries"
-on public.tracker_entries for select
-to authenticated
-using (auth.uid() = user_id);
+<section id="auth" class="card">
+<h2>Tu cuenta</h2>
+<input id="email" type="email" placeholder="Correo electrónico">
+<input id="password" type="password" placeholder="Contraseña">
+<button onclick="signIn()">Iniciar sesión</button>
+<button class="secondary" onclick="signUp()">Crear cuenta</button>
+<p id="authMsg" class="small"></p>
+</section>
 
-create policy "Users insert own entries"
-on public.tracker_entries for insert
-to authenticated
-with check (auth.uid() = user_id);
+<section id="app" class="hidden">
+<div class="card">
+<div class="small">Resumen de hoy</div>
+<div class="grid">
+<div><div class="stat" id="calTotal">0</div><div class="small">Calorías registradas</div></div>
+<div><div class="stat" id="proteinTotal">0 g</div><div class="small">Proteínas</div></div>
+</div>
+<button class="secondary" onclick="signOut()">Cerrar sesión</button>
+</div>
 
-create policy "Users update own entries"
-on public.tracker_entries for update
-to authenticated
-using (auth.uid() = user_id)
-with check (auth.uid() = user_id);
+<div class="tabs">
+<button onclick="showTab('meal')">🍽️ Comida</button>
+<button onclick="showTab('weight')">⚖️ Peso</button>
+<button onclick="showTab('workout')">🏋️ Gym</button>
+<button onclick="showTab('measure')">📏 Medidas</button>
+<button onclick="showTab('history')">📋 Historial</button>
+</div>
 
-create policy "Users delete own entries"
-on public.tracker_entries for delete
-to authenticated
-using (auth.uid() = user_id);
+<section id="meal" class="card">
+<h2>🍽️ Registrar comida</h2>
+<input id="food" placeholder="¿Qué comiste?">
+<div class="grid">
+<input id="calories" type="number" placeholder="Calorías">
+<input id="protein" type="number" placeholder="Proteínas (g)">
+<input id="carbs" type="number" placeholder="Carbohidratos (g)">
+<input id="fat" type="number" placeholder="Grasas (g)">
+</div>
+<input id="mealDate" type="date">
+<button onclick="saveMeal()">Guardar comida</button>
+</section>
+
+<section id="weight" class="card hidden">
+<h2>⚖️ Registrar peso</h2>
+<input id="weightValue" type="number" step="0.1" placeholder="Peso en libras">
+<input id="weightDate" type="date">
+<button onclick="saveWeight()">Guardar peso</button>
+</section>
+
+<section id="workout" class="card hidden">
+<h2>🏋️ Entrenamiento</h2>
+<input id="exercise" placeholder="Ejercicio o grupo muscular">
+<div class="grid">
+<input id="sets" type="number" placeholder="Series">
+<input id="reps" type="number" placeholder="Repeticiones">
+</div>
+<input id="duration" type="number" placeholder="Duración en minutos">
+<input id="workoutDate" type="date">
+<button onclick="saveWorkout()">Guardar entrenamiento</button>
+</section>
+
+<section id="measure" class="card hidden">
+<h2>📏 Medidas corporales</h2>
+<div class="grid">
+<input id="chest" type="number" step="0.1" placeholder="Pecho (cm)">
+<input id="waist" type="number" step="0.1" placeholder="Cintura (cm)">
+<input id="arms" type="number" step="0.1" placeholder="Brazos (cm)">
+<input id="legs" type="number" step="0.1" placeholder="Piernas (cm)">
+</div>
+<input id="measureDate" type="date">
+<button onclick="saveMeasure()">Guardar medidas</button>
+</section>
+
+<section id="history" class="card hidden">
+<h2>📋 Mi historial</h2>
+<button class="secondary" onclick="loadEntries()">Actualizar historial</button>
+<div id="entries"></div>
+</section>
+</section>
+</main>
+
+<script>
+const SUPABASE_URL = "https://sqjfcvdepirtqlkpmxej.supabase.co";
+const SUPABASE_KEY = "PEGA_AQUI_TU_PUBLISHABLE_KEY";
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let currentUser = null;
+
+const today = new Date().toISOString().slice(0,10);
+["mealDate","weightDate","workoutDate","measureDate"].forEach(id=>{
+ document.getElementById(id).value = today;
+});
+
+async function signUp(){
+ const email = document.getElementById("email").value.trim();
+ const password = document.getElementById("password").value;
+ const {error} = await db.auth.signUp({email,password});
+ document.getElementById("authMsg").textContent =
+ error ? error.message : "Cuenta creada. Revisa tu correo si se solicita confirmación.";
+}
+
+async function signIn(){
+ const email = document.getElementById("email").value.trim();
+ const password = document.getElementById("password").value;
+ const {data,error} = await db.auth.signInWithPassword({email,password});
+ if(error){
+  document.getElementById("authMsg").textContent = error.message;
+  return;
+ }
+ currentUser = data.user;
+ openApp();
+}
+
+async function signOut(){
+ await db.auth.signOut();
+ currentUser = null;
+ document.getElementById("app").classList.add("hidden");
+ document.getElementById("auth").classList.remove("hidden");
+}
+
+function openApp(){
+ document.getElementById("auth").classList.add("hidden");
+ document.getElementById("app").classList.remove("hidden");
+ loadEntries();
+}
+
+function showTab(tab){
+ ["meal","weight","workout","measure","history"].forEach(id=>{
+  document.getElementById(id).classList.toggle("hidden",id!==tab);
+ });
+ if(tab==="history") loadEntries();
+}
+
+async function saveEntry(kind,data,date){
+ if(!currentUser){alert("Inicia sesión primero");return;}
+ const {error} = await db.from("tracker_entries").insert({
+  user_id:currentUser.id,
+  kind,
+  entry_date:date || today,
+  data
+ });
+ if(error){alert("Error al guardar: "+error.message);return;}
+ alert("¡Registro guardado!");
+ loadEntries();
+}
+
+function val(id){
+ return document.getElementById(id).value;
+}
+
+async function saveMeal(){
+ if(!val("food")) return alert("Escribe qué comiste.");
+ await saveEntry("Comida",{
+  food:val("food"),
+  calories:Number(val("calories")||0),
+  protein:Number(val("protein")||0),
+  carbs:Number(val("carbs")||0),
+  fat:Number(val("fat")||0)
+ },val("mealDate"));
+ ["food","calories","protein","carbs","fat"].forEach(id=>document.getElementById(id).value="");
+}
+
+async function saveWeight(){
+ if(!val("weightValue")) return alert("Introduce tu peso.");
+ await saveEntry("Peso",{weight:Number(val("weightValue"))},val("weightDate"));
+ document.getElementById("weightValue").value="";
+}
+
+async function saveWorkout(){
+ if(!val("exercise")) return alert("Escribe el ejercicio.");
+ await saveEntry("Entrenamiento",{
+  exercise:val("exercise"),
+  sets:Number(val("sets")||0),
+  reps:Number(val("reps")||0),
+  duration:Number(val("duration")||0)
+ },val("workoutDate"));
+ ["exercise","sets","reps","duration"].forEach(id=>document.getElementById(id).value="");
+}
+
+async function saveMeasure(){
+ await saveEntry("Medidas",{
+  chest:Number(val("chest")||0),
+  waist:Number(val("waist")||0),
+  arms:Number(val("arms")||0),
+  legs:Number(val("legs")||0)
+ },val("measureDate"));
+ ["chest","waist","arms","legs"].forEach(id=>document.getElementById(id).value="");
+}
+
+async function loadEntries(){
+ if(!currentUser)return;
+ const {data,error}=await db.from("tracker_entries")
+  .select("*").eq("user_id",currentUser.id)
+  .order("entry_date",{ascending:false})
+  .order("created_at",{ascending:false});
+ if(error){alert("No se pudo cargar: "+error.message);return;}
+
+ let calories=0,protein=0;
+ data.forEach(e=>{
+  if(e.kind==="Comida" && e.entry_date===today){
+   calories+=Number(e.data.calories||0);
+   protein+=Number(e.data.protein||0);
+  }
+ });
+ document.getElementById("calTotal").textContent=calories;
+ document.getElementById("proteinTotal").textContent=protein+" g";
+
+ document.getElementById("entries").innerHTML=data.map(e=>{
+  const d=e.data||{};
+  let detail="";
+  if(e.kind==="Comida") detail=`${d.food} · ${d.calories} kcal · ${d.protein} g proteína`;
+  if(e.kind==="Peso") detail=`${d.weight} lb`;
+  if(e.kind==="Entrenamiento") detail=`${d.exercise} · ${d.sets} series · ${d.reps} reps · ${d.duration} min`;
+  if(e.kind==="Medidas") detail=`Pecho: ${d.chest} cm · Cintura: ${d.waist} cm · Brazos: ${d.arms} cm · Piernas: ${d.legs} cm`;
+  return `<div class="entry">
+   <b>${e.kind}</b> <span class="small">· ${e.entry_date}</span>
+   <p>${detail}</p>
+   <button class="danger" onclick="deleteEntry('${e.id}')">Eliminar</button>
+  </div>`;
+ }).join("") || "<p class='small'>Todavía no tienes registros.</p>";
+}
+
+async function deleteEntry(id){
+ if(!confirm("¿Eliminar este registro?"))return;
+ const {error}=await db.from("tracker_entries").delete().eq("id",id);
+ if(error){alert(error.message);return;}
+ loadEntries();
+}
+
+db.auth.getSession().then(({data})=>{
+ if(data.session){
+  currentUser=data.session.user;
+  openApp();
+ }
+});
+</script>
+</body>
+</html>
