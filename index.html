@@ -111,6 +111,20 @@ button{
 <div><div class="stat" id="calTotal">0</div><div class="small">Calorías registradas</div></div>
 <div><div class="stat" id="proteinTotal">0 g</div><div class="small">Proteínas</div></div>
 </div>
+ <div class="grid" style="margin-top:20px">
+  <div>
+    <div class="stat" id="currentWeight">--</div>
+    <div class="small">Peso actual (lb)</div>
+  </div>
+  <div>
+    <div class="stat" id="weightChange">--</div>
+    <div class="small">Cambio de peso (lb)</div>
+  </div>
+  <div>
+    <div class="stat" id="monthlyWorkouts">0</div>
+    <div class="small">Entrenamientos del mes</div>
+  </div>
+</div>
 <button class="secondary" onclick="signOut()">Cerrar sesión</button>
 </div>
 
@@ -390,6 +404,30 @@ async function loadEntries(){
    protein+=Number(e.data.protein||0);
   }
  });
+ const weights=data.filter(e=>e.kind==="Peso");
+const workouts=data.filter(e=>
+ e.kind==="Entrenamiento" &&
+ e.entry_date.startsWith(today.slice(0,7))
+);
+
+const currentWeight=weights.length
+ ? Number(weights[0].data.weight)
+ : null;
+
+const firstWeight=weights.length
+ ? Number(weights[weights.length-1].data.weight)
+ : null;
+
+document.getElementById("currentWeight").textContent=
+ currentWeight===null ? "--" : currentWeight.toFixed(1);
+
+document.getElementById("weightChange").textContent=
+ weights.length<2 ? "--" :
+ (currentWeight-firstWeight>0?"+":"")+
+ (currentWeight-firstWeight).toFixed(1);
+
+document.getElementById("monthlyWorkouts").textContent=
+ workouts.length;
  document.getElementById("calTotal").textContent=calories;
  document.getElementById("proteinTotal").textContent=protein+" g";
 
