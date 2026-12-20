@@ -70,6 +70,7 @@ export default async function handler(req, res) {
         },
         body: JSON.stringify({
           model: "gpt-4.1-mini",
+          temperature: 0,
           input: [{
             role: "user",
             content: [
