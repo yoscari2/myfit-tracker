@@ -107,6 +107,42 @@ button{
 
 <div class="card">
 <div class="small">Resumen de hoy</div>
+ <div class="card" style="text-align:center">
+  <div class="small">Mi objetivo diario</div>
+
+  <div id="calorieRing" style="
+    width:150px;
+    height:150px;
+    border-radius:50%;
+    margin:20px auto;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:conic-gradient(#a3e635 0%, #26352d 0%);
+  ">
+    <div style="
+      width:125px;
+      height:125px;
+      border-radius:50%;
+      background:#14221b;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+    ">
+      <div class="stat" id="caloriePercent">0%</div>
+      <div class="small">Completado</div>
+    </div>
+  </div>
+
+  <div class="stat" id="calorieGoal">-- kcal</div>
+  <div class="small">Meta diaria de calorías</div>
+
+  <div style="margin-top:15px">
+    <div class="stat" id="proteinGoal">-- g</div>
+    <div class="small">Objetivo diario de proteína</div>
+  </div>
+</div>
 <div class="grid">
 <div><div class="stat" id="calTotal">0</div><div class="small">Calorías registradas</div></div>
 <div><div class="stat" id="proteinTotal">0 g</div><div class="small">Proteínas</div></div>
@@ -428,6 +464,24 @@ document.getElementById("weightChange").textContent=
 
 document.getElementById("monthlyWorkouts").textContent=
  workouts.length;
+ const weightKg = (currentWeight === null ? 125 : currentWeight) / 2.20462;
+
+const heightCm = 167.6;
+const age = 21;
+
+const bmr = 10 * weightKg + 6.25 * heightCm - 5 * age + 5;
+
+const calorieGoal = Math.round((bmr * 1.55 + 200) / 50) * 50;
+const proteinGoal = Math.round(weightKg * 1.8);
+
+const percent = Math.min(100, Math.round(calories / calorieGoal * 100));
+
+document.getElementById("calorieGoal").textContent = calorieGoal + " kcal";
+document.getElementById("proteinGoal").textContent = proteinGoal + " g";
+document.getElementById("caloriePercent").textContent = percent + "%";
+
+document.getElementById("calorieRing").style.background =
+  `conic-gradient(#a3e635 ${percent}%, #26352d ${percent}%)`;
  document.getElementById("calTotal").textContent=calories;
  document.getElementById("proteinTotal").textContent=protein+" g";
 
