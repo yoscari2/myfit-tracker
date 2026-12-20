@@ -21,6 +21,13 @@ button{background:#8bd66c;color:#10200e;font-weight:bold;border:0;cursor:pointer
 .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
 .tabs button{font-size:13px;padding:12px 5px}
 .entry{border-bottom:1px solid #354337;padding:12px 0}
+ .meal-thumb{
+ width:100%;
+ max-width:180px;
+ border-radius:12px;
+ margin:8px 0;
+ display:block;
+}
 .small{font-size:13px;color:#aab5aa}
 .hidden{display:none}
 .stat{font-size:24px;font-weight:bold;color:#9be47b}
@@ -171,16 +178,18 @@ function showTab(tab){
 }
 
 async function saveEntry(kind,data,date){
- if(!currentUser){alert("Inicia sesión primero");return;}
+ if(!currentUser){alert("Inicia sesión primero");return false;}
  const {error} = await db.from("tracker_entries").insert({
   user_id:currentUser.id,
   kind,
   entry_date:date || today,
   data
  });
- if(error){alert("Error al guardar: "+error.message);return;}
+ if(error){alert("Error al guardar: "+error.message);return false;}
  alert("¡Registro guardado!");
  loadEntries();
+ return true;
+}
 }
 
 function val(id){
@@ -242,14 +251,45 @@ async function analyzeMealPhoto(){
 }
  async function saveMeal(){
  if(!val("food")) return alert("Escribe qué comiste.");
- await saveEntry("Comida",{
+
+ const file=document.getElementById("mealPhoto").files[0];
+ let photoPath=null;
+
+ if(file){
+  const extension=file.name.split(".").pop().toLowerCase();
+  const fileName=currentUser.id+"/"+Date.now()+"."+extension;
+
+  const {data:uploaded,error:uploadError}=await db.storage
+   .from("meal-photos")
+   .upload(fileName,file,{
+    contentType:file.type,
+    upsert:false
+   });
+
+  if(uploadError){
+   alert("Error al subir la foto: "+uploadError.message);
+   return;
+  }
+
+  photoPath=uploaded.path;
+ }
+
+ const saved=await saveEntry("Comida",{
   food:val("food"),
   calories:Number(val("calories")||0),
   protein:Number(val("protein")||0),
   carbs:Number(val("carbs")||0),
-  fat:Number(val("fat")||0)
+  fat:Number(val("fat")||0),
+  photo_path:photoPath
  },val("mealDate"));
- ["food","calories","protein","carbs","fat"].forEach(id=>document.getElementById(id).value="");
+
+ if(saved){
+  ["food","calories","protein","carbs","fat"].forEach(id=>{
+   document.getElementById(id).value="";
+  });
+  document.getElementById("mealPhoto").value="";
+  document.getElementById("photoMsg").textContent="";
+ }
 }
 
 async function saveWeight(){
@@ -297,19 +337,39 @@ async function loadEntries(){
  document.getElementById("calTotal").textContent=calories;
  document.getElementById("proteinTotal").textContent=protein+" g";
 
- document.getElementById("entries").innerHTML=data.map(e=>{
+ const entriesHtml = await Promise.all(data.map(async e=>{
   const d=e.data||{};
   let detail="";
-  if(e.kind==="Comida") detail=`${d.food} · ${d.calories} kcal · ${d.protein} g proteína`;
+  let photoHtml="";
+
+  if(e.kind==="Comida"){
+   detail=`${d.food} · ${d.calories} kcal · ${d.protein} g proteína`;
+
+   if(d.photo_path){
+    const {data:photo}=await db.storage
+     .from("meal-photos")
+     .createSignedUrl(d.photo_path,3600);
+
+    if(photo){
+     photoHtml=`<img class="meal-thumb" src="${photo.signedUrl}" alt="Foto de comida">`;
+    }
+   }
+  }
+
   if(e.kind==="Peso") detail=`${d.weight} lb`;
   if(e.kind==="Entrenamiento") detail=`${d.exercise} · ${d.sets} series · ${d.reps} reps · ${d.duration} min`;
   if(e.kind==="Medidas") detail=`Pecho: ${d.chest} cm · Cintura: ${d.waist} cm · Brazos: ${d.arms} cm · Piernas: ${d.legs} cm`;
+
   return `<div class="entry">
    <b>${e.kind}</b> <span class="small">· ${e.entry_date}</span>
    <p>${detail}</p>
+   ${photoHtml}
    <button class="danger" onclick="deleteEntry('${e.id}')">Eliminar</button>
   </div>`;
- }).join("") || "<p class='small'>Todavía no tienes registros.</p>";
+}));
+
+document.getElementById("entries").innerHTML=
+ entriesHtml.join("") || "<p class='small'>Todavía no tienes registros.</p>";
 }
 
 async function deleteEntry(id){
