@@ -68,6 +68,14 @@ button{background:#8bd66c;color:#10200e;font-weight:bold;border:0;cursor:pointer
 <input id="fat" type="number" placeholder="Grasas (g)">
 </div>
 <input id="mealDate" type="date">
+ <label>📸 Foto de tu comida</label>
+<input id="mealPhoto" type="file" accept="image/*" capture="environment">
+
+<button class="secondary" onclick="analyzeMealPhoto()">
+✨ Analizar comida con IA
+</button>
+
+<p id="photoMsg" class="sub"></p>
 <button onclick="saveMeal()">Guardar comida</button>
 </section>
 
@@ -179,7 +187,60 @@ function val(id){
  return document.getElementById(id).value;
 }
 
-async function saveMeal(){
+async function analyzeMealPhoto(){
+ const file=document.getElementById("mealPhoto").files[0];
+ const msg=document.getElementById("photoMsg");
+
+ if(!file){
+  alert("Selecciona una foto primero.");
+  return;
+ }
+
+ if(file.size>7*1024*1024){
+  alert("La foto debe pesar menos de 7 MB.");
+  return;
+ }
+
+ msg.textContent="Analizando comida...";
+
+ try{
+  const image=await new Promise((resolve,reject)=>{
+   const reader=new FileReader();
+   reader.onload=()=>resolve(reader.result);
+   reader.onerror=reject;
+   reader.readAsDataURL(file);
+  });
+
+  const {data:{session}}=await db.auth.getSession();
+
+  if(!session) throw new Error("Inicia sesión nuevamente.");
+
+  const response=await fetch("/api/analyze-food",{
+   method:"POST",
+   headers:{
+    "Content-Type":"application/json",
+    "Authorization":"Bearer "+session.access_token
+   },
+   body:JSON.stringify({image})
+  });
+
+  const result=await response.json();
+
+  if(!response.ok) throw new Error(result.error||"Error al analizar.");
+
+  document.getElementById("food").value=result.food||"";
+  document.getElementById("calories").value=result.calories??0;
+  document.getElementById("protein").value=result.protein??0;
+  document.getElementById("carbs").value=result.carbs??0;
+  document.getElementById("fat").value=result.fat??0;
+
+  msg.textContent="¡Listo! Revisa los valores antes de guardar.";
+
+ }catch(error){
+  msg.textContent=error.message;
+ }
+}
+ async function saveMeal(){
  if(!val("food")) return alert("Escribe qué comiste.");
  await saveEntry("Comida",{
   food:val("food"),
@@ -264,6 +325,56 @@ db.auth.getSession().then(({data})=>{
   openApp();
  }
 });
+ async function analyzeMealPhoto(){
+  const file = document.getElementById("mealPhoto").files[0];
+
+  if(!file){
+    return alert("Selecciona una foto de tu comida primero.");
+  }
+
+  const message = document.getElementById("photoMsg");
+  message.textContent = "Analizando tu comida...";
+
+  try{
+    const {data} = await db.auth.getSession();
+
+    if(!data.session){
+      throw new Error("Inicia sesión primero.");
+    }
+
+    const image = await new Promise((resolve,reject)=>{
+      const reader = new FileReader();
+      reader.onload = ()=>resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+
+    const response = await fetch("/api/analyze-food",{
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json",
+        "Authorization":"Bearer "+data.session.access_token
+      },
+      body:JSON.stringify({image})
+    });
+
+    const result = await response.json();
+
+    if(!response.ok){
+      throw new Error(result.error || "No se pudo analizar la foto.");
+    }
+
+    document.getElementById("food").value = result.food || "Comida analizada";
+    document.getElementById("calories").value = result.calories || 0;
+    document.getElementById("protein").value = result.protein || 0;
+    document.getElementById("carbs").value = result.carbs || 0;
+    document.getElementById("fat").value = result.fat || 0;
+
+    message.textContent = "¡Análisis listo! Revisa los valores antes de guardar.";
+  }catch(error){
+    message.textContent = "Error: "+error.message;
+  }
+}
 </script>
 </body>
 </html>
