@@ -43,20 +43,68 @@ export default async function handler(req, res) {
     }
 
     const image = req.body?.image;
+    const foodText = String(req.body?.food || "").trim();
 
-    if (
+    if (!image && !foodText) {
+      return res.status(400).json({
+        error: "Escribe qué comiste o selecciona una foto."
+      });
+    }
+
+    if (image && (
       typeof image !== "string" ||
       !image.startsWith("data:image/") ||
       !image.includes(";base64,")
-    ) {
+    )) {
       return res.status(400).json({
         error: "Selecciona una foto válida."
       });
     }
 
-    if (image.length > 11000000) {
+    if (image && image.length > 11000000) {
       return res.status(413).json({
         error: "La foto es demasiado grande."
+      });
+    }
+
+    const instructions = `
+Analiza la comida indicada por el usuario.
+
+Si es una descripción escrita, estima una porción habitual
+y calcula sus valores nutricionales.
+
+Si es una fotografía, identifica los alimentos y estima
+las cantidades visibles.
+
+Si hay una etiqueta nutricional, utiliza sus datos como
+referencia principal y respeta las porciones indicadas.
+
+No inventes precisión: si las cantidades no están claras,
+haz una estimación razonable.
+
+Devuelve solamente JSON válido con estas propiedades:
+food (descripción en español),
+calories (calorías),
+protein (gramos),
+carbs (gramos),
+fat (gramos).
+
+Todos los valores nutricionales deben ser números
+no negativos.
+`;
+
+    const content = [
+      {
+        type: "input_text",
+        text: instructions +
+          (foodText ? "\nComida descrita: " + foodText : "")
+      }
+    ];
+
+    if (image) {
+      content.push({
+        type: "input_image",
+        image_url: image
       });
     }
 
@@ -73,39 +121,7 @@ export default async function handler(req, res) {
           temperature: 0,
           input: [{
             role: "user",
-            content: [
-              {
-                type: "input_text",
-                text: `Analiza cuidadosamente esta imagen.
-
-Primero identifica si muestra comida, una tabla nutricional o ambas.
-
-REGLAS:
-
-1. Si muestra una tabla nutricional, lee los valores de calorías, proteínas, carbohidratos y grasas. Usa esos valores como referencia principal. Respeta si están expresados por porción o por 100 gramos.
-
-2. Si la cantidad consumida es diferente de la porción indicada, ajusta los valores proporcionalmente cuando se conozca la cantidad.
-
-3. Si muestra comida sin tabla nutricional, estima las cantidades y los valores nutricionales de forma razonable.
-
-4. Si aparecen comida y tabla nutricional, utiliza la tabla como referencia para calcular lo consumido.
-
-5. No inventes datos de una etiqueta que no se puedan leer. Si un valor no es visible, haz una estimación prudente y deja claro en la descripción que fue estimado.
-
-6. Devuelve solamente JSON válido con estas propiedades:
-food (descripción en español),
-calories (calorías),
-protein (gramos),
-carbs (gramos),
-fat (gramos).
-
-Todos los valores nutricionales deben ser números no negativos.`
-              },
-              {
-                type: "input_image",
-                image_url: image
-              }
-            ]
+            content
           }]
         })
       }
@@ -115,7 +131,7 @@ Todos los valores nutricionales deben ser números no negativos.`
 
     if (!response.ok) {
       return res.status(502).json({
-        error: "No se pudo analizar la foto."
+        error: "No se pudo analizar la comida."
       });
     }
 
