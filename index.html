@@ -635,54 +635,64 @@ db.auth.getSession().then(({data})=>{
   openApp();
  }
 });
- async function analyzeMealPhoto(){
+ 
+async function analyzeMealPhoto() {
   const file = document.getElementById("mealPhoto").files[0];
+  const foodText = document.getElementById("food").value.trim();
+  const message = document.getElementById("photoMsg");
 
-  if(!file){
-    return alert("Selecciona una foto de tu comida primero.");
+  if (!file && !foodText) {
+    return alert("Escribe qué comiste o selecciona una foto.");
   }
 
-  const message = document.getElementById("photoMsg");
   message.textContent = "Analizando tu comida...";
 
-  try{
-    const {data} = await db.auth.getSession();
+  try {
+    const { data } = await db.auth.getSession();
 
-    if(!data.session){
+    if (!data.session) {
       throw new Error("Inicia sesión primero.");
     }
 
-    const image = await new Promise((resolve,reject)=>{
-      const reader = new FileReader();
-      reader.onload = ()=>resolve(reader.result);
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
+    let image = null;
 
-    const response = await fetch("/api/analyze-food",{
-      method:"POST",
-      headers:{
-        "Content-Type":"application/json",
-        "Authorization":"Bearer "+data.session.access_token
+    if (file) {
+      image = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    const response = await fetch("/api/analyze-food", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + data.session.access_token
       },
-      body:JSON.stringify({image})
+      body: JSON.stringify({
+        food: foodText,
+        ...(image ? { image } : {})
+      })
     });
 
     const result = await response.json();
 
-    if(!response.ok){
-      throw new Error(result.error || "No se pudo analizar la foto.");
+    if (!response.ok) {
+      throw new Error(result.error || "No se pudo analizar la comida.");
     }
 
-    document.getElementById("food").value = result.food || "Comida analizada";
-    document.getElementById("calories").value = result.calories || 0;
-    document.getElementById("protein").value = result.protein || 0;
-    document.getElementById("carbs").value = result.carbs || 0;
-    document.getElementById("fat").value = result.fat || 0;
+    document.getElementById("food").value = result.food || foodText;
+    document.getElementById("calories").value = result.calories ?? 0;
+    document.getElementById("protein").value = result.protein ?? 0;
+    document.getElementById("carbs").value = result.carbs ?? 0;
+    document.getElementById("fat").value = result.fat ?? 0;
 
     message.textContent = "¡Análisis listo! Revisa los valores antes de guardar.";
-  }catch(error){
-    message.textContent = "Error: "+error.message;
+
+  } catch (error) {
+    message.textContent = "Error: " + error.message;
   }
 }
 </script>
