@@ -193,6 +193,25 @@ button{
     <div class="small">Entrenamientos del mes</div>
   </div>
 </div>
+<div class="card">
+  <h3>📈 Evolución de mi peso</h3>
+  <p class="small">Seguimiento de tu progreso hacia las 140 lb</p>
+
+  <div class="grid">
+    <div>
+      <div class="stat" id="weightStart">-- lb</div>
+      <div class="small">Peso inicial</div>
+    </div>
+    <div>
+      <div class="stat" id="weightCurrentChart">-- lb</div>
+      <div class="small">Peso actual</div>
+    </div>
+  </div>
+
+  <div id="weightChart" style="margin-top:20px;min-height:180px">
+    <p class="small">Registra tu peso para ver tu evolución.</p>
+  </div>
+</div>
 <button class="secondary" onclick="signOut()">Cerrar sesión</button>
 </div>
 
@@ -495,7 +514,44 @@ document.getElementById("weightChange").textContent=
  (currentWeight-firstWeight).toFixed(1);
 
 document.getElementById("monthlyWorkouts").textContent=
- workouts.length;
+ workouts.length;const chartWeights = [...weights].reverse();
+
+document.getElementById("weightStart").textContent =
+  chartWeights.length
+    ? Number(chartWeights[0].data.weight).toFixed(1) + " lb"
+    : "-- lb";
+
+document.getElementById("weightCurrentChart").textContent =
+  currentWeight === null ? "-- lb" : currentWeight.toFixed(1) + " lb";
+
+if (chartWeights.length < 2) {
+  document.getElementById("weightChart").innerHTML =
+    "<p class='small'>Registra al menos dos pesos para ver tu gráfica.</p>";
+} else {
+  const values = chartWeights.map(e => Number(e.data.weight));
+  const min = Math.min(...values) - 2;
+  const max = Math.max(...values) + 2;
+  const range = max - min || 1;
+
+  const points = values.map((v, i) => {
+    const x = 15 + i * 290 / (values.length - 1);
+    const y = 135 - ((v - min) / range) * 110;
+    return `${x},${y}`;
+  }).join(" ");
+
+  document.getElementById("weightChart").innerHTML = `
+    <svg viewBox="0 0 320 155" width="100%">
+      <polyline points="${points}" fill="none"
+        stroke="#a4ed72" stroke-width="3"
+        stroke-linecap="round" stroke-linejoin="round"/>
+      ${points.split(" ").map(p => {
+        const [x,y] = p.split(",");
+        return `<circle cx="${x}" cy="${y}" r="4" fill="#a4ed72"/>`;
+      }).join("")}
+    </svg>
+    <p class="small">De tu primer registro al más reciente.</p>
+  `;
+}
  const weightKg = (currentWeight === null ? 125 : currentWeight) / 2.20462;
 
 const heightCm = 167.6;
