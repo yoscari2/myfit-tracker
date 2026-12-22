@@ -234,6 +234,47 @@ button:active {
   }
 }
 
+/* VENTANA LATERAL MYFIT */
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.7);
+  z-index: 1000;
+  opacity: 0;
+  visibility: hidden;
+  transition: .3s ease;
+}
+
+.drawer-backdrop.active {
+  opacity: 1;
+  visibility: visible;
+}
+
+.drawer-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: min(90%, 430px);
+  height: 100%;
+  overflow-y: auto;
+  z-index: 1001;
+  margin: 0 !important;
+  border-radius: 20px 0 0 20px !important;
+  background: #14221b;
+  transform: translateX(100%);
+  transition: transform .35s ease;
+  padding: 25px 18px;
+}
+
+.drawer-panel.active {
+  transform: translateX(0);
+}
+
+.drawer-close {
+  width: auto;
+  float: right;
+  padding: 10px 16px;
+}
 /* AVATAR ANIMADO MYFIT */
 #app > .card:first-child img {
   animation: avatarFloat 3s ease-in-out infinite;
@@ -392,7 +433,9 @@ button:active {
 <button onclick="showTab('history')">📋 Historial</button>
 </div>
 
-<section id="meal" class="card">
+<div class="drawer-backdrop" id="mealBackdrop" onclick="closeMeal()"></div>
+<section id="meal" class="card drawer-panel">
+  <button class="drawer-close" onclick="closeMeal()">✕ Cerrar</button>
 <h2>🍽️ Registrar comida</h2>
 <input id="food" placeholder="¿Qué comiste?">
 <div class="grid">
@@ -497,11 +540,29 @@ function openApp(){
  loadEntries();
 }
 
+function openMeal(){
+  document.getElementById("mealBackdrop").classList.add("active");
+  document.getElementById("meal").classList.add("active");
+}
+
+function closeMeal(){
+  document.getElementById("mealBackdrop").classList.remove("active");
+  document.getElementById("meal").classList.remove("active");
+}
+
 function showTab(tab){
- ["meal","weight","workout","measure","history"].forEach(id=>{
-  document.getElementById(id).classList.toggle("hidden",id!==tab);
- });
- if(tab==="history") loadEntries();
+  if(tab === "meal"){
+    openMeal();
+    return;
+  }
+
+  closeMeal();
+
+  ["weight","workout","measure","history"].forEach(id=>{
+    document.getElementById(id).classList.toggle("hidden",id!==tab);
+  });
+
+  if(tab === "history") loadEntries();
 }
 
 async function saveEntry(kind,data,date){
