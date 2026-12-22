@@ -634,6 +634,21 @@ async function saveMeasure(){
  ["chest","waist","arms","legs"].forEach(id=>document.getElementById(id).value="");
 }
 
+function animateNumber(element, target, suffix = "", decimals = 0) {
+  const duration = 1000;
+  const startTime = performance.now();
+
+  function update(now) {
+    const progress = Math.min((now - startTime) / duration, 1);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    element.textContent = (target * eased).toFixed(decimals) + suffix;
+
+    if (progress < 1) requestAnimationFrame(update);
+  }
+
+  requestAnimationFrame(update);
+}
+
 async function loadEntries(){
  if(!currentUser)return;
  const {data,error}=await db.from("tracker_entries")
@@ -663,8 +678,11 @@ const firstWeight=weights.length
  ? Number(weights[weights.length-1].data.weight)
  : null;
 
-document.getElementById("currentWeight").textContent=
- currentWeight===null ? "--" : currentWeight.toFixed(1);
+if (currentWeight === null) {
+  document.getElementById("currentWeight").textContent = "--";
+} else {
+  animateNumber(document.getElementById("currentWeight"), currentWeight, "", 1);
+}
 
 document.getElementById("weightChange").textContent=
  weights.length<2 ? "--" :
@@ -730,19 +748,19 @@ document.getElementById("calorieRemaining").textContent =
     ? "Te faltan " + remainingCalories + " kcal para tu meta"
     : "¡Meta superada por " + Math.abs(remainingCalories) + " kcal!";
 
-document.getElementById("proteinPercent").textContent = proteinPercent + "%";
+animateNumber(document.getElementById("proteinPercent"), proteinPercent, "%");
 
 document.getElementById("proteinRing").style.background =
   `conic-gradient(#a3e635 ${proteinPercent}%, #26352d ${proteinPercent}%)`;
 
-document.getElementById("calorieGoal").textContent = calorieGoal + " kcal";
-document.getElementById("proteinGoal").textContent = proteinGoal + " g";
-document.getElementById("caloriePercent").textContent = percent + "%";
+animateNumber(document.getElementById("calorieGoal"), calorieGoal, " kcal");
+animateNumber(document.getElementById("proteinGoal"), proteinGoal, " g");
+animateNumber(document.getElementById("caloriePercent"), percent, "%");
 
 document.getElementById("calorieRing").style.background =
   `conic-gradient(#a3e635 ${percent}%, #26352d ${percent}%)`;
- document.getElementById("calTotal").textContent=calories;
- document.getElementById("proteinTotal").textContent=protein+" g";
+ animateNumber(document.getElementById("calTotal"), calories);
+animateNumber(document.getElementById("proteinTotal"), protein, " g");
 
  const entriesHtml = await Promise.all(data.map(async e=>{
   const d=e.data||{};
