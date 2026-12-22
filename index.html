@@ -7,33 +7,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MyFit Tracker</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-/* AVATAR ANIMADO MYFIT */
-
-#app > .card:first-child img {
-  animation: avatarFloat 3s ease-in-out infinite,
-             avatarGlow 2.5s ease-in-out infinite alternate;
-  transform-origin: center bottom;
-}
-
-@keyframes avatarFloat {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-12px);
-  }
-}
-
-@keyframes avatarGlow {
-  from {
-    filter: drop-shadow(0 0 5px #a4ed7240);
-  }
-  to {
-    filter: drop-shadow(0 0 22px #a4ed72aa);
-  }
-}
-
 <style>
 
 * {
@@ -261,6 +234,17 @@ button:active {
   }
 }
 
+/* AVATAR ANIMADO MYFIT */
+#app > .card:first-child img {
+  animation: avatarFloat 3s ease-in-out infinite;
+  transform-origin: center bottom;
+  filter: drop-shadow(0 0 12px #a4ed72);
+}
+
+@keyframes avatarFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+}
 </style>
 </head>
 <body>
