@@ -757,9 +757,9 @@ const currentWeight=weights.length
  ? Number(weights[0].data.weight)
  : null;
 
-const firstWeight=weights.length
- ? Number(weights[weights.length-1].data.weight)
- : null;
+const firstWeight = weights.length
+? Number(weights[0].data.weight)
+: null;
 const goal = 140;
 const start = firstWeight ?? 125;
 const actual = currentWeight ?? start;
