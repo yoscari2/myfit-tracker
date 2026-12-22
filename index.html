@@ -408,6 +408,20 @@ button:active {
       <div class="stat" id="weightCurrentChart">-- lb</div>
       <div class="small">Peso actual</div>
     </div>
+    <div style="margin-top:20px">
+  <div class="small">🎯 Mi camino hacia las 140 lb</div>
+
+  <div style="display:flex;justify-content:space-between;margin:12px 0">
+    <strong id="goalCurrent">125 lb</strong>
+    <strong>140 lb</strong>
+  </div>
+
+  <div style="height:14px;background:#26352d;border-radius:20px;overflow:hidden">
+    <div id="goalProgress" style="height:100%;width:0%;background:linear-gradient(90deg,#75c94b,#b8ff75);border-radius:20px;transition:width 1s"></div>
+  </div>
+
+  <p class="small" id="goalRemaining">Calculando progreso...</p>
+</div>
   </div>
 
   <div id="weightChart" style="margin-top:20px;min-height:180px">
@@ -746,6 +760,24 @@ const currentWeight=weights.length
 const firstWeight=weights.length
  ? Number(weights[weights.length-1].data.weight)
  : null;
+const goal = 140;
+const start = firstWeight ?? 125;
+const actual = currentWeight ?? start;
+
+const progress = Math.max(0, Math.min(100,
+  ((actual - start) / (goal - start)) * 100
+));
+
+document.getElementById("goalCurrent").textContent =
+  actual.toFixed(1) + " lb";
+
+document.getElementById("goalProgress").style.width =
+  progress + "%";
+
+document.getElementById("goalRemaining").textContent =
+  actual >= goal
+    ? "🎉 ¡Llegaste a tu objetivo!"
+    : "Te faltan " + (goal - actual).toFixed(1) + " lb para llegar a 140 lb";
 
 if (currentWeight === null) {
   document.getElementById("currentWeight").textContent = "--";
