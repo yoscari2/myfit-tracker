@@ -534,31 +534,23 @@ function openApp(){
 }
 
 function openMeal(){
-  document.getElementById("mealBackdrop").classList.add("active");
-  document.getElementById("meal").classList.add("active");
+  showTab("meal");
 }
 
 function closeMeal(){
-  document.getElementById("mealBackdrop").classList.remove("active");
-  document.getElementById("meal").classList.remove("active");
+  showTab("home");
 }
 
-function toggleMenu() {
-  document.getElementById("optionsMenu").classList.toggle("hidden");
-}
 function showTab(tab){
-  if(tab === "meal"){
-    openMeal();
-    return;
-  }
+  const sections = ["meal","weight","workout","measure","history"];
 
-  closeMeal();
-
-  ["weight","workout","measure","history"].forEach(id=>{
+  sections.forEach(id=>{
     document.getElementById(id).classList.toggle("hidden",id!==tab);
   });
 
-  if(tab === "history") loadEntries();
+  document.getElementById("app").classList.toggle("hidden",tab!=="home");
+
+  if(tab==="history") loadEntries();
 }
 
 async function saveEntry(kind,data,date){
