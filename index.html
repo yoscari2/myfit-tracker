@@ -420,7 +420,8 @@ button:active {
 </div>
 <div class="home-menu">
   <button class="menu-button" onclick="toggleMenu()">⋮</button>
-
+  
+<button onclick="showTab('home')">🏠 Inicio</button>
   <div id="optionsMenu" class="options-menu hidden">
     <button onclick="showTab('meal');toggleMenu()">🍽️ Registrar comida</button>
     <button onclick="showTab('weight');toggleMenu()">⚖️ Registrar peso</button>
@@ -535,24 +536,28 @@ function openApp(){
  loadEntries();
 }
 
-function openMeal(){
+function openMeal() {
   showTab("meal");
 }
 
-function closeMeal(){
+function closeMeal() {
   showTab("home");
 }
 
-function showTab(tab){
-  const sections = ["meal","weight","workout","measure","history"];
+function showTab(tab) {
+  const sections = ["meal", "weight", "workout", "measure", "history"];
 
-  sections.forEach(id=>{
-    document.getElementById(id).classList.toggle("hidden",id!==tab);
+  document.getElementById("homeScreen").classList.toggle("hidden", tab !== "home");
+
+  sections.forEach(id => {
+    document.getElementById(id).classList.toggle("hidden", id !== tab);
   });
 
-  document.getElementById("app").classList.toggle("hidden",tab!=="home");
+  document.getElementById("optionsMenu").classList.add("hidden");
 
-  if(tab==="history") loadEntries();
+  if (tab === "history") {
+    loadEntries();
+  }
 }
 
 async function saveEntry(kind,data,date){
