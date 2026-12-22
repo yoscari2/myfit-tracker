@@ -286,6 +286,39 @@ button:active {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-12px); }
 }
+.home-menu {
+  position: fixed;
+  top: 18px;
+  right: 18px;
+  z-index: 2000;
+}
+
+.menu-button {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  font-size: 28px;
+  padding: 0;
+}
+
+.options-menu {
+  position: absolute;
+  top: 55px;
+  right: 0;
+  width: 220px;
+  padding: 10px;
+  background: #1b2820;
+  border: 1px solid #3b5141;
+  border-radius: 15px;
+  box-shadow: 0 8px 25px #0008;
+}
+
+.options-menu button {
+  text-align: left;
+  background: transparent;
+  color: white;
+  margin: 2px 0;
+}
 </style>
 </head>
 <body>
@@ -425,12 +458,16 @@ button:active {
 <button class="secondary" onclick="signOut()">Cerrar sesión</button>
 </div>
 
-<div class="tabs">
-<button onclick="showTab('meal')">🍽️ Comida</button>
-<button onclick="showTab('weight')">⚖️ Peso</button>
-<button onclick="showTab('workout')">🏋️ Gym</button>
-<button onclick="showTab('measure')">📏 Medidas</button>
-<button onclick="showTab('history')">📋 Historial</button>
+<div class="home-menu">
+  <button class="menu-button" onclick="toggleMenu()">⋮</button>
+
+  <div id="optionsMenu" class="options-menu hidden">
+    <button onclick="showTab('meal');toggleMenu()">🍽️ Registrar comida</button>
+    <button onclick="showTab('weight');toggleMenu()">⚖️ Registrar peso</button>
+    <button onclick="showTab('workout');toggleMenu()">🏋️ Entrenamiento</button>
+    <button onclick="showTab('measure');toggleMenu()">📏 Medidas</button>
+    <button onclick="showTab('history');toggleMenu()">📋 Historial</button>
+  </div>
 </div>
 
 <div class="drawer-backdrop" id="mealBackdrop" onclick="closeMeal()"></div>
@@ -550,6 +587,9 @@ function closeMeal(){
   document.getElementById("meal").classList.remove("active");
 }
 
+function toggleMenu() {
+  document.getElementById("optionsMenu").classList.toggle("hidden");
+}
 function showTab(tab){
   if(tab === "meal"){
     openMeal();
